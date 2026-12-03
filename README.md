@@ -18,7 +18,7 @@ Werkzeuge, um ein akustisches Klavier / einen Flügel als Sampleinstrument aufzu
 
 ## Setup (macOS)
 
-Voraussetzung: Python ≥ 3.10 (z. B. über [python.org](https://www.python.org/downloads/macos/) oder `brew install python`).
+Voraussetzung: Python ≥ 3.9. Das bei macOS/Xcode mitgelieferte `python3` reicht aus.
 
 ```bash
 git clone https://github.com/leanderdotmusic/KlavierSampleInstrumentSoftware.git

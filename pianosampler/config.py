@@ -9,7 +9,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
-from typing import Literal, Optional
+from typing import List, Literal, Optional, Union
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -96,11 +96,11 @@ class AudioCfg(_Base):
 
 
 class NotesCfg(_Base):
-    start: str | int = "A0"
-    end: str | int = "C8"
-    step: int | str = "minor_third"
+    start: Union[str, int] = "A0"
+    end: Union[str, int] = "C8"
+    step: Union[int, str] = "minor_third"
     include_end: bool = True
-    explicit: Optional[list[str | int]] = Field(None, description="Explizite Notenliste, überschreibt start/end/step")
+    explicit: Optional[List[Union[str, int]]] = Field(None, description="Explizite Notenliste, überschreibt start/end/step")
 
     @model_validator(mode="after")
     def _check(self):
@@ -198,7 +198,7 @@ class OrderCfg(_Base):
 
 
 class CalibrationCfg(_Base):
-    anchor_notes: list[str | int] = Field(default_factory=lambda: ["A1", "C4", "C6"])
+    anchor_notes: List[Union[str, int]] = Field(default_factory=lambda: ["A1", "C4", "C6"])
     takes_per_layer: int = Field(3, ge=1, le=10)
     metric: Literal["peak", "rms"] = "peak"
     rms_window_s: float = 0.2
