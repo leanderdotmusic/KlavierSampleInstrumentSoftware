@@ -86,12 +86,13 @@ calibration:
 speech:
   enabled: true
   # off     = keine Ansage
-  # chime   = nur ein leiser Ton, wenn eine neue Note beginnt
-  # minimal = nur Änderungen: neue Note ("Cis 3") bzw. Pedalwechsel ("mit Pedal")   <- Standard
-  # normal  = zusätzlich die Dynamik bei Layerwechsel ("mezzopiano")
+  # chime   = nur ein leiser Ton, sobald der nächste Take bereit ist
+  # minimal = nur neue Note ("Cis 3") bzw. Pedalwechsel ("mit Pedal")
+  # normal  = zusätzlich die Dynamik bei Layerwechsel ("mezzopiano")   <- Standard
   # full    = alles inkl. Runde ("2 von 3")
-  mode: minimal
-  voice: Anna                  # Premium-/Enhanced-Variante wird automatisch bevorzugt (pianosampler voices)
+  mode: normal
+  chime_when_silent: true      # leiser Ton statt Stille, wenn sich nichts ändert (nächste Runde)
+  voice: Petra                 # Premium-/Enhanced-Variante wird automatisch bevorzugt (pianosampler voices)
   rate: 170                    # Wörter pro Minute (ruhiger als der macOS-Standard)
   volume: 0.6                  # 0.0 … 1.0
   speak_warnings: false        # "zu laut"/Fehler nur anzeigen, nicht sprechen

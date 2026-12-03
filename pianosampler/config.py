@@ -207,9 +207,10 @@ class CalibrationCfg(_Base):
 
 class SpeechCfg(_Base):
     enabled: bool = True
-    # off | chime (nur leiser Ton bei neuer Note) | minimal | normal | full
-    mode: Literal["off", "chime", "minimal", "normal", "full"] = "minimal"
-    voice: Optional[str] = "Anna"  # macOS-Stimme; Premium-Variante wird bevorzugt, falls installiert
+    # off | chime (nur leiser Ton) | minimal | normal | full – siehe config/example.yaml
+    mode: Literal["off", "chime", "minimal", "normal", "full"] = "normal"
+    voice: Optional[str] = "Petra"  # macOS-Stimme; Premium-Variante wird bevorzugt, falls installiert
+    chime_when_silent: bool = True  # leiser Ton, wenn es nichts anzusagen gibt (nächster Take bereit)
     rate: int = Field(170, ge=90, le=360)  # Wörter pro Minute
     volume: float = Field(0.6, ge=0.0, le=1.0)
     speak_warnings: bool = False  # "zu laut" etc. auch sprechen (sonst nur Anzeige)

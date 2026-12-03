@@ -146,16 +146,17 @@ Die alte Terminal-Oberfläche gibt es weiterhin mit `--ui terminal`.
 **Release-Takes:** Anschlagen, halten, bei **LOSLASSEN** (rotes Banner) die Taste loslassen. Das Signal ist
 bewusst nur optisch, damit keine Ansage im Mikrofon landet.
 
-**Sprachausgabe:** Damit sie über 8 Stunden nicht anstrengt, sagt sie standardmäßig (`speech.mode: minimal`)
-nur, was sich ändert: die neue Note („Cis 3“) und den Pedalwechsel („mit Pedal“). Layer und Runden stehen nur
-auf dem Bildschirm. Gesprochen wird nur *vor* dem Scharfschalten, nie während einer Aufnahme.
+**Sprachausgabe:** Damit sie über 8 Stunden nicht anstrengt, sagt sie standardmäßig (`speech.mode: normal`)
+nur, was sich ändert: neue Note („Cis 3“), Pedalwechsel („mit Pedal“) und neue Dynamik („mezzopiano“). Bei der
+nächsten Runde im selben Layer gibt es statt einer Ansage nur einen leisen Ton (`chime_when_silent`). Gesprochen
+wird nur *vor* dem Scharfschalten, nie während einer Aufnahme.
 
 | Modus | Was gesagt wird |
 |---|---|
 | `off` | nichts |
-| `chime` | nur ein leiser Ton bei neuer Note |
-| `minimal` | Note + Pedalwechsel (Standard) |
-| `normal` | zusätzlich Dynamik bei Layerwechsel |
+| `chime` | nur ein leiser Ton, sobald der nächste Take bereit ist |
+| `minimal` | Note + Pedalwechsel |
+| `normal` | zusätzlich Dynamik bei Layerwechsel (Standard) |
 | `full` | alles inkl. Runde |
 
 Lautstärke (`volume`) und Tempo (`rate`) sind einstellbar. Mit **V** wechselst du den Modus während der
@@ -164,7 +165,7 @@ Session. Warnungen wie „zu laut“ werden nur angezeigt, gesprochen nur mit `s
 **Bessere Stimme:** Die Standardstimme von macOS klingt recht mechanisch. Viel angenehmer sind die
 kostenlosen „Premium“-Stimmen:
 1. *Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten …*
-2. Unter Deutsch z. B. **Anna (Premium)** oder **Petra (Premium)** laden.
+2. Unter Deutsch **Petra (Premium)** laden (Standardstimme des Programms; Alternative: Anna).
 
 Das Programm nimmt automatisch die Premium-Variante der eingestellten Stimme, wenn sie installiert ist.
 Stimmen auflisten und probehören:

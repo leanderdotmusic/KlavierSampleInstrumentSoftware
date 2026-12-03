@@ -93,3 +93,20 @@ def test_http_server_roundtrip(small_cfg):
     assert st["position"] == 2
     t.join(timeout=10)
     assert not t.is_alive()
+
+
+def test_chime_when_nothing_to_say(small_cfg, monkeypatch):
+    p = slots(small_cfg)
+    sp = Speaker(enabled=True, mode="normal")
+    sp.enabled = True  # auch ohne macOS testen
+    said = []
+    monkeypatch.setattr(sp, "say", lambda t: said.append(t))
+    monkeypatch.setattr(sp, "chime", lambda: said.append("<chime>"))
+    sp.announce(p[0], None)
+    sp.announce(p[1], p[0])  # gleiche Dynamik, nächste Runde
+    sp.announce(p[2], p[1])  # neue Dynamik
+    assert said == ["C 4, ohne Pedal, piano", "<chime>", "mezzoforte"]
+    sp.chime_when_silent = False
+    said.clear()
+    sp.announce(p[1], p[0])
+    assert said == []

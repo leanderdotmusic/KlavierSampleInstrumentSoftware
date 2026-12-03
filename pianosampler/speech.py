@@ -3,10 +3,13 @@
 Für lange Sessions gibt es abgestufte Modi, damit die Stimme nicht nervt:
 
   off      – nichts
-  chime    – nur ein leiser Ton, wenn eine neue Note beginnt
-  minimal  – nur ansagen, was sich ändert: neue Note ("Cis 3") bzw. Pedalwechsel
-  normal   – zusätzlich die Dynamik, wenn der Layer wechselt ("mezzopiano")
+  chime    – nur ein leiser Ton, sobald der nächste Take bereit ist
+  minimal  – nur neue Note ("Cis 3") bzw. Pedalwechsel
+  normal   – zusätzlich die Dynamik, wenn der Layer wechselt ("mezzopiano")  [Standard]
   full     – alles, inklusive Runde ("2 von 3")
+
+Gibt es nichts anzusagen (z. B. nächste Runde im selben Layer), kommt mit
+chime_when_silent ein leiser Ton, damit man hört, dass es weitergeht.
 
 Es wird nur VOR dem Scharfschalten gesprochen, nie während einer Aufnahme.
 """
@@ -56,11 +59,12 @@ def resolve_voice(wanted: Optional[str], installed: List[Tuple[str, str]]) -> Op
 
 
 class Speaker:
-    def __init__(self, enabled: bool = True, voice: Optional[str] = None, rate: int = 170, mode: str = "minimal",
-                 volume: float = 0.6, speak_warnings: bool = False):
+    def __init__(self, enabled: bool = True, voice: Optional[str] = None, rate: int = 170, mode: str = "normal",
+                 volume: float = 0.6, speak_warnings: bool = False, chime_when_silent: bool = True):
         self.exe = shutil.which("say")
         self.afplay = shutil.which("afplay")
-        self.mode = mode if mode in MODES else "minimal"
+        self.mode = mode if mode in MODES else "normal"
+        self.chime_when_silent = chime_when_silent
         self.enabled = enabled and self.mode != "off" and (self.exe is not None or self.mode == "chime")
         self.voice = resolve_voice(voice, list_voices()) if self.exe else voice
         self.rate = rate
@@ -83,6 +87,7 @@ class Speaker:
         self._spawn(cmd)
 
     def chime(self) -> None:
+        self.last_text = "<chime>"
         if not self.enabled or self.afplay is None:
             return
         for snd in CHIME_SOUNDS:
@@ -111,12 +116,13 @@ class Speaker:
         if not self.enabled:
             return
         if self.mode == "chime":
-            if previous is None or previous.midi != slot.midi:
-                self.chime()
+            self.chime()
             return
         text = announcement(slot, previous, self.mode)
         if text:
             self.say(text)
+        elif self.chime_when_silent:
+            self.chime()
 
     def alert(self, text: str) -> None:
         """Warnungen (zu laut, Fehler …) nur, wenn ausdrücklich gewünscht."""

@@ -85,7 +85,8 @@ class Conductor:
         self.plan: list[Slot] = build_plan(cfg)
         self.main_plan = self.plan
         self.speaker = speaker or Speaker(cfg.speech.enabled, cfg.speech.voice, cfg.speech.rate,
-                                           cfg.speech.mode, cfg.speech.volume, cfg.speech.speak_warnings)
+                                           cfg.speech.mode, cfg.speech.volume, cfg.speech.speak_warnings,
+                                           cfg.speech.chime_when_silent)
         self.mics = cfg.audio.mics
         ref_idx = [self.mics.index(m) for m in cfg.audio.reference_mics]
         self.recorder = Recorder(cfg.audio.samplerate, len(self.mics), ref_idx, cfg.audio.preroll_s,
