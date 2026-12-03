@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pianosampler"
+version = "0.2.0"
+description = "Sampling-Dirigent und Processor/Exporter für akustische Klavier-Sampleinstrumente"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26", "scipy>=1.11", "soundfile>=0.12", "sounddevice>=0.4.6", "PyYAML>=6.0",
+  "pydantic>=2.5", "textual>=0.60", "rich>=13.0", "pyfiglet>=1.0", "mido>=1.3", "python-rtmidi>=1.5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+pianosampler = "pianosampler.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["pianosampler*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

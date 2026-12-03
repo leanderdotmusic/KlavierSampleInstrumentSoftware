@@ -1,0 +1,22 @@
+# Kleine Konfiguration zum Ausprobieren ohne Hardware:
+#   python -m pianosampler record config/dryrun_small.yaml --dry-run
+project:
+  name: DryRunDemo
+  output_dir: ./sessions
+audio:
+  mode: dry_run
+  channels:
+    - {input: 1, mic: closeL}
+    - {input: 2, mic: closeR}
+    - {input: 3, mic: roomL}
+    - {input: 4, mic: roomR}
+notes: {start: C3, end: C5, step: octave}
+dynamics: {layers: 8}
+articulations:
+  pedOff: {round_robins: 2}
+  pedOn: {round_robins: 1}
+  release: {enabled: true, play_layers: [2, 5, 7], hold_s: 1.0}
+durations:
+  max_length_s: {C3: 8, C5: 5}
+calibration: {anchor_notes: [C4], takes_per_layer: 2}
+speech: {enabled: true}

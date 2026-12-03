@@ -1,0 +1,102 @@
+# Sampling-Dirigent – Beispielkonfiguration
+# Notennamen: wissenschaftlich, C4 = MIDI 60 (eingestrichenes c). A0 = 21, C8 = 108.
+
+project:
+  name: Piano                  # Präfix der Dateinamen, Name des Session-Ordners
+  output_dir: ~/PianoSamples   # Session landet in <output_dir>/<name>/
+
+audio:
+  mode: usb                    # usb | sd_log | dry_run   (dry_run = ohne Hardware)
+  device: F8n                  # Teil des Gerätenamens (pianosampler devices zeigt alle)
+  samplerate: 48000
+  bit_depth: 24
+  blocksize: 1024
+  channels:                    # Eingang am F8n -> Mikrofonposition (Name landet im Dateinamen)
+    - {input: 1, mic: closeL}
+    - {input: 2, mic: closeR}
+    - {input: 3, mic: roomL}
+    - {input: 4, mic: roomR}
+    - {input: 5, mic: farL}
+    - {input: 6, mic: farR}
+  reference_mics: [closeL, closeR]   # für Pegelbewertung/Kalibrierung + Stille-Erkennung
+  preroll_s: 1.0               # so viel Audio VOR dem Start wird mitgeschrieben
+  clip_dbfs: -0.3
+  min_free_disk_gb: 2.0
+
+notes:
+  start: A0
+  end: C8
+  step: minor_third            # every_key | whole_tone | minor_third | major_third | fourth | ... oder Zahl
+  include_end: true            # Endnote auch dann sampeln, wenn sie nicht auf dem Raster liegt
+  # explicit: [A0, C1, D#1, ...]   # alternativ: feste Notenliste
+
+dynamics:
+  layers: 8
+  names: [ppp, pp, p, mp, mf, f, ff, fff]
+  velocity_split: linear       # 8 Layer -> 1-15, 16-31, ..., 112-127
+
+articulations:
+  pedOff:                      # ohne Pedal
+    enabled: true
+    round_robins: 3
+  pedOn:                       # mit Haltepedal (Pedal VOR dem Anschlag treten)
+    enabled: true
+    round_robins: 2
+    # layers: [1, 3, 5, 7, 8]  # optional: nur bestimmte Layer
+  release:                     # Release-Samples (Dämpfer-/Loslassgeräusch)
+    enabled: true
+    round_robins: 1
+    play_layers: [2, 5, 7]     # anschlagen in pp / mf / ff ...
+    hold_s: 1.5                # ... so lange halten, dann auf Signal loslassen
+
+durations:
+  max_length_s:                # maximale Länge ab Anschlag, linear interpoliert
+    A0: 40
+    C4: 25
+    C6: 12
+    C8: 6
+  # layer_length_factor: [0.6, 0.7, 0.8, 0.9, 1, 1, 1, 1]
+  pedal_length_factor: 1.3     # mit Pedal klingt es länger
+  release_max_length_s: 6
+  handling_overhead_s: 5       # für die Restzeit-Schätzung
+  expected_fraction: 0.7
+
+silence:
+  auto_stop: true              # automatisch stoppen, wenn ausgeklungen
+  margin_db: 6                 # Stille = Rauschboden + 6 dB
+  absolute_floor_dbfs: -70
+  hold_s: 1.0                  # so lange muss es still sein
+  onset_margin_db: 20          # Anschlag = Rauschboden + 20 dB (und deutlicher Pegelsprung)
+  onset_timeout_s: 30
+  tail_s: 0.5
+
+order:
+  nesting: [note, articulation, layer, rr]   # außen -> innen
+  note_direction: ascending
+  layer_direction: ascending
+  articulation_order: [pedOff, pedOn, release]
+
+calibration:
+  anchor_notes: [A1, C4, C6]   # Stütznoten; dazwischen wird interpoliert
+  takes_per_layer: 3
+  metric: peak                 # peak | rms (RMS der ersten rms_window_s nach Anschlag)
+  rms_window_s: 0.2
+  tolerance_db: 0.0            # Zielbereiche zusätzlich aufweiten
+
+speech:
+  enabled: true                # macOS `say`; Kopfhörer empfohlen, damit nichts ins Mikro geht
+  voice: Anna
+  rate: 190
+
+ui:
+  auto_advance: true           # nach gutem Take automatisch weiter
+  auto_start: false            # nächsten Take sofort scharf schalten
+  review_s: 1.5
+
+midi:                          # MIDI-Fußschalter (folgt in Schritt 3)
+  enabled: false
+  port: ""
+  next_cc: 64
+  repeat_cc: 67
+
+filename_template: "{project}_{note}_n{midi:03d}_v{layer:02d}_rr{rr}_{art}_{mic}"
