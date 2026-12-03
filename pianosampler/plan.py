@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from typing import Dict, List, Optional
 
 import numpy as np
 
@@ -14,7 +15,8 @@ from .notes import (
     velocity_ranges,
 )
 
-ART_LABEL = {"pedOff": "ohne Pedal", "pedOn": "MIT PEDAL", "release": "RELEASE"}
+ART_LABEL = {"pedOff": "ohne Pedal", "pedOn": "MIT PEDAL", "release": "RELEASE"}  # Anzeige (Hervorhebung)
+ART_NAME = {"pedOff": "ohne Pedal", "pedOn": "mit Pedal", "release": "Release"}
 
 
 @dataclass(frozen=True)
@@ -166,25 +168,47 @@ def format_duration(seconds: float) -> str:
     return f"{s} s"
 
 
-def plan_summary(cfg: Config, slots: list[Slot]) -> str:
+def plan_stats(cfg: Config, slots: Optional[List[Slot]] = None) -> dict:
+    """Kennzahlen des Plans (für `plan`, den Einrichtungs-Assistenten und Tests)."""
+    if slots is None:
+        slots = build_plan(cfg)
     notes = sampled_notes(cfg)
-    by_art: dict[str, int] = {}
+    by_art: Dict[str, int] = {}
     for s in slots:
         by_art[s.articulation] = by_art.get(s.articulation, 0) + 1
     total = estimate_total_seconds(cfg, slots)
-    n_files = len(slots) * len(cfg.audio.mics)
-    # 24 Bit mono: 3 Byte/Sample
+    # Mono-WAV: Samplerate x Bytes/Sample x Mics
     bytes_per_s = cfg.audio.samplerate * (cfg.audio.bit_depth // 8) * len(cfg.audio.mics)
     rec_seconds = sum(cfg.audio.preroll_s + s.max_length_s * cfg.durations.expected_fraction for s in slots)
+    return {
+        "notes": [midi_to_note(n) for n in notes],
+        "n_notes": len(notes),
+        "layers": cfg.dynamics.layers,
+        "dynamics": list(cfg.dynamics.names),
+        "takes_by_articulation": {ART_NAME[a]: c for a, c in by_art.items()},
+        "takes": len(slots),
+        "mics": list(cfg.audio.mics),
+        "files": len(slots) * len(cfg.audio.mics),
+        "gigabytes": round(rec_seconds * bytes_per_s / 1e9, 1),
+        "seconds": total,
+        "duration": format_duration(total),
+        "session_dir": str(cfg.project.session_dir),
+    }
+
+
+def plan_summary(cfg: Config, slots: Optional[List[Slot]] = None) -> str:
+    st = plan_stats(cfg, slots)
+    notes = st["notes"]
     lines = [
-        f"Projekt:        {cfg.project.name}  ->  {cfg.project.session_dir}",
-        f"Noten:          {len(notes)}  ({midi_to_note(notes[0])} .. {midi_to_note(notes[-1])})",
-        f"                {' '.join(midi_to_note(n) for n in notes)}",
-        f"Dynamik:        {cfg.dynamics.layers} Layer: {' '.join(cfg.dynamics.names)}",
-        "Takes:          " + ", ".join(f"{ART_LABEL[a]}: {c}" for a, c in by_art.items()) + f"  = {len(slots)} gesamt",
-        f"Mikrofone:      {', '.join(cfg.audio.mics)}  -> {n_files} WAV-Dateien",
-        f"Speicher (ca.): {rec_seconds * bytes_per_s / 1e9:.1f} GB",
-        f"Zeit (Schätzung): {format_duration(total)}  (inkl. {cfg.durations.handling_overhead_s:.0f} s Handling/Take)",
+        f"Projekt:        {cfg.project.name}  ->  {st['session_dir']}",
+        f"Noten:          {st['n_notes']}  ({notes[0]} .. {notes[-1]})",
+        f"                {' '.join(notes)}",
+        f"Dynamik:        {st['layers']} Layer: {' '.join(st['dynamics'])}",
+        "Takes:          " + ", ".join(f"{a}: {c}" for a, c in st["takes_by_articulation"].items())
+        + f"  = {st['takes']} gesamt",
+        f"Mikrofone:      {', '.join(st['mics'])}  -> {st['files']} WAV-Dateien",
+        f"Speicher (ca.): {st['gigabytes']:.1f} GB",
+        f"Zeit (Schätzung): {st['duration']}  (inkl. {cfg.durations.handling_overhead_s:.0f} s Handling/Take)",
         f"Reihenfolge:    {' > '.join(cfg.order.nesting)}",
     ]
     return "\n".join(lines)

@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekt einrichten</title>
+<style>
+  :root {
+    --bg: #0b0d12; --panel: #151922; --panel-2: #1c2130; --line: #2a3142;
+    --text: #f2f3f5; --muted: #9aa3b5; --faint: #5d6679;
+    --green: #22c55e; --yellow: #facc15; --red: #ef4444; --blue: #3b82f6; --purple: #a855f7;
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f5f7; --panel: #ffffff; --panel-2: #eceef2; --line: #d5d9e1;
+    --text: #0b0d12; --muted: #4b5563; --faint: #9ca3af;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+         font-size: 17px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line);
+           padding: 14px 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 22px; margin: 0; }
+  header .path { color: var(--muted); font-size: 14px; word-break: break-all; }
+  header .spacer { flex: 1; }
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px; padding: 20px 24px 120px;
+            max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 1000px) { .layout { grid-template-columns: 1fr; } aside { position: static !important; } }
+
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px;
+            margin-bottom: 18px; }
+  section h2 { font-size: 19px; margin: 0 0 4px; }
+  section .hint { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px 18px; }
+  label.f { display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: var(--muted); font-weight: 600; }
+  label.f.wide { grid-column: 1 / -1; }
+  input[type=text], input[type=number], select {
+    font: inherit; font-size: 17px; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 11px; width: 100%; }
+  input:focus, select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+  input.bad { border-color: var(--red); }
+  .check { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); cursor: pointer; }
+  .check input { width: 20px; height: 20px; accent-color: var(--blue); }
+  .art { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; }
+  .art.off { opacity: .55; }
+  .art .row { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; margin-top: 10px; }
+  .art .row label.f { width: 180px; }
+  .layerpick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .layerpick label { display: inline-flex; align-items: center; gap: 5px; background: var(--panel-2);
+                     border: 1px solid var(--line); border-radius: 99px; padding: 4px 10px; cursor: pointer;
+                     font-size: 15px; font-weight: 600; }
+  .layerpick input { accent-color: var(--blue); }
+  .vels { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .vel { background: var(--panel-2); border-radius: 8px; padding: 6px 10px; font-size: 14px; text-align: center; }
+  .vel b { display: block; font-family: "Bodoni 72", Didot, Georgia, serif; font-style: italic; font-size: 20px; }
+  .stepper { display: flex; gap: 6px; }
+  .stepper button { width: 44px; font-size: 20px; }
+  button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
+           border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+  button.go { background: var(--green); border-color: var(--green); color: #04130a; font-weight: 700; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  table.mics { width: 100%; border-collapse: collapse; }
+  table.mics th { text-align: left; font-size: 13px; color: var(--muted); padding: 4px 6px; }
+  table.mics td { padding: 4px 6px; }
+  table.mics td.c { text-align: center; }
+  table.mics input[type=number] { width: 80px; }
+  table.anchors input { width: 110px; }
+
+  aside { position: sticky; top: 80px; align-self: start; }
+  .sum { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; }
+  .sum h2 { margin: 0 0 12px; font-size: 19px; }
+  .big3 { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .big3 div { background: var(--panel-2); border-radius: 10px; padding: 10px; text-align: center; }
+  .big3 b { display: block; font-size: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .big3 span { font-size: 13px; color: var(--muted); }
+  .sum dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0 0 12px; font-size: 15px; }
+  .sum dt { color: var(--muted); }
+  .sum dd { margin: 0; font-weight: 600; }
+  .notes { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+  .notes span { background: var(--panel-2); border-radius: 6px; padding: 2px 7px; font-size: 13px; font-weight: 600; }
+  .msg { border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 14px; }
+  .msg.err { background: rgba(239, 68, 68, .15); border: 1px solid var(--red); }
+  .msg.warn { background: rgba(250, 204, 21, .12); border: 1px solid var(--yellow); }
+  .msg.ok { background: rgba(34, 197, 94, .12); border: 1px solid var(--green); }
+  .msg ul { margin: 4px 0 0; padding-left: 18px; }
+  .actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .actions button { padding: 12px; font-size: 17px; }
+  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.85); color: #fff; display: none; z-index: 20;
+             align-items: center; justify-content: center; font-size: 28px; text-align: center; padding: 40px; }
+  #overlay.on { display: flex; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Projekt einrichten</h1>
+  <span class="path" id="path"></span>
+  <span class="spacer"></span>
+  <button id="themeBtn" type="button">Hell/Dunkel</button>
+</header>
+
+<div class="layout">
+<main id="form">
+
+  <section>
+    <h2>Projekt</h2>
+    <p class="hint">Der Name steht vor jedem Dateinamen und ist der Name des Session-Ordners.</p>
+    <div class="grid">
+      <label class="f">Projektname<input type="text" data-path="project.name"></label>
+      <label class="f wide">Ausgabeordner<input type="text" data-path="project.output_dir"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Tonumfang</h2>
+    <p class="hint">Welche Tasten gesampelt werden. Dazwischen wird im Sampler transponiert.</p>
+    <div class="grid">
+      <label class="f">Tiefste Note<select data-path="notes.start" data-keys></select></label>
+      <label class="f">Höchste Note<select data-path="notes.end" data-keys></select></label>
+      <label class="f">Abstand
+        <select id="step">
+          <option value="every_key">jede Taste (Halbton)</option>
+          <option value="whole_tone">Ganzton</option>
+          <option value="minor_third">kleine Terz</option>
+          <option value="major_third">große Terz</option>
+          <option value="fourth">Quarte</option>
+          <option value="fifth">Quinte</option>
+          <option value="octave">Oktave</option>
+        </select></label>
+      <label class="f" style="justify-content:flex-end"><span class="check"><input type="checkbox" data-path="notes.include_end"> höchste Note immer mitnehmen</span></label>
+      <label class="f wide">Eigene Notenliste (optional – überschreibt Bereich und Abstand), z. B. „A0 C1 E1 A1 …“
+        <input type="text" id="explicit" placeholder="leer lassen = Bereich + Abstand verwenden"></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Dynamik (Velocity-Stufen)</h2>
+    <p class="hint">Anzahl der Lautstärkestufen. Die Velocity 1–127 wird gleichmäßig aufgeteilt.</p>
+    <div class="grid">
+      <label class="f">Anzahl Stufen
+        <span class="stepper"><button type="button" id="layMinus">−</button>
+        <input type="number" min="1" max="16" id="layers"><button type="button" id="layPlus">+</button></span></label>
+      <label class="f wide">Bezeichnungen (mit Leerzeichen getrennt)<input type="text" id="dynNames"></label>
+    </div>
+    <div class="vels" id="vels"></div>
+  </section>
+
+  <section>
+    <h2>Artikulationen</h2>
+    <p class="hint">Runden (Round Robins) = wie oft dieselbe Note in derselben Stufe aufgenommen wird.</p>
+
+    <div class="art" id="art-pedOff">
+      <span class="check"><input type="checkbox" data-path="articulations.pedOff.enabled"> Ohne Pedal</span>
+      <div class="row"><label class="f">Runden<input type="number" min="1" max="16" data-path="articulations.pedOff.round_robins" data-type="int"></label></div>
+      <div class="layerpick" data-layers="articulations.pedOff.layers"></div>
+    </div>
+
+    <div class="art" id="art-pedOn">
+      <span class="check"><input type="checkbox" data-path="articulations.pedOn.enabled"> Mit Haltepedal</span>
+      <div class="row"><label class="f">Runden<input type="number" min="1" max="16" data-path="articulations.pedOn.round_robins" data-type="int"></label>
+        <label class="f">Längenfaktor (klingt länger)<input type="number" step="0.1" min="0.5" max="3" data-path="durations.pedal_length_factor" data-type="float"></label></div>
+      <div class="layerpick" data-layers="articulations.pedOn.layers"></div>
+    </div>
+
+    <div class="art" id="art-release">
+      <span class="check"><input type="checkbox" data-path="articulations.release.enabled"> Release-Samples (Loslass-Geräusch)</span>
+      <div class="row"><label class="f">Runden<input type="number" min="1" max="8" data-path="articulations.release.round_robins" data-type="int"></label>
+        <label class="f">Haltedauer vor dem Loslassen (s)<input type="number" step="0.1" min="0.2" max="10" data-path="articulations.release.hold_s" data-type="float"></label></div>
+      <div style="margin-top:10px;color:var(--muted);font-size:14px;font-weight:600">Anschlagen in diesen Stufen:</div>
+      <div class="layerpick" data-playlayers="articulations.release.play_layers"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Notenlänge</h2>
+    <p class="hint">Maximale Aufnahmelänge ab Anschlag. Meist stoppt die Aufnahme schon vorher automatisch, wenn der Ton ausgeklungen ist. Zwischen den Stützstellen wird interpoliert.</p>
+    <table class="anchors" id="anchors"></table>
+    <button type="button" id="addAnchor" style="margin-top:8px">+ Stützstelle</button>
+  </section>
+
+  <section>
+    <h2>Audio und Mikrofone</h2>
+    <div class="grid">
+      <label class="f">Aufnahmeweg
+        <select data-path="audio.mode">
+          <option value="usb">Zoom F8n per USB (Rechner nimmt auf)</option>
+          <option value="sd_log">F8n nimmt auf SD auf (Tool protokolliert)</option>
+          <option value="dry_run">Dry-Run (ohne Hardware)</option>
+        </select></label>
+      <label class="f">Gerätename (Teil genügt)<input type="text" data-path="audio.device"></label>
+      <label class="f">Samplerate
+        <select data-path="audio.samplerate" data-type="int">
+          <option value="44100">44,1 kHz</option><option value="48000">48 kHz</option>
+          <option value="88200">88,2 kHz</option><option value="96000">96 kHz</option>
+        </select></label>
+      <label class="f">Bittiefe
+        <select data-path="audio.bit_depth" data-type="int"><option value="24">24 Bit</option><option value="16">16 Bit</option></select></label>
+      <label class="f">Pre-Roll (s)<input type="number" step="0.1" min="0.1" max="10" data-path="audio.preroll_s" data-type="float"></label>
+    </div>
+    <h3 style="font-size:16px;margin:18px 0 6px">Kanäle → Mikrofonposition</h3>
+    <p class="hint">„Referenz“ = an diesen Mikros wird die Lautstärke für die Kalibrierung gemessen (meist die Nahmikros).</p>
+    <table class="mics" id="mics"></table>
+    <button type="button" id="addMic" style="margin-top:8px">+ Kanal</button>
+  </section>
+
+  <section>
+    <h2>Reihenfolge</h2>
+    <div class="grid">
+      <label class="f wide">Ablauf
+        <select id="nesting">
+          <option value="note,articulation,layer,rr">Pro Note: erst ohne Pedal, dann mit Pedal, dann Release – jeweils alle Stufen, jede Stufe mit allen Runden</option>
+          <option value="note,articulation,rr,layer">Pro Note: Stufen-Leiter (ppp → fff) je Runde, dann nächste Runde</option>
+          <option value="note,layer,articulation,rr">Pro Note: jede Stufe erst ohne, dann mit Pedal</option>
+          <option value="articulation,note,layer,rr">Erst alle Noten ohne Pedal, dann alle mit Pedal, dann Release</option>
+        </select></label>
+      <label class="f">Noten<select data-path="order.note_direction"><option value="ascending">von tief nach hoch</option><option value="descending">von hoch nach tief</option></select></label>
+      <label class="f">Stufen<select data-path="order.layer_direction"><option value="ascending">leise → laut</option><option value="descending">laut → leise</option></select></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Kalibrierung</h2>
+    <p class="hint">An diesen Noten spielst du vor der Session jede Stufe ein paar Mal. Daraus werden die Zielbereiche berechnet.</p>
+    <div class="grid">
+      <label class="f">Stütznoten (mit Leerzeichen)<input type="text" id="anchorsCal"></label>
+      <label class="f">Anschläge pro Stufe<input type="number" min="1" max="10" data-path="calibration.takes_per_layer" data-type="int"></label>
+      <label class="f">Messung<select data-path="calibration.metric"><option value="peak">Spitzenpegel (Peak)</option><option value="rms">RMS der ersten 200 ms</option></select></label>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ansage</h2>
+    <div class="grid">
+      <label class="f">Sprachausgabe
+        <select data-path="speech.mode">
+          <option value="off">aus</option>
+          <option value="chime">nur leiser Ton</option>
+          <option value="minimal">minimal – Note + Pedalwechsel</option>
+          <option value="normal">normal – zusätzlich Dynamik</option>
+          <option value="full">voll – inkl. Runde</option>
+        </select></label>
+      <label class="f">Stimme<select id="voice"></select></label>
+      <label class="f">Lautstärke<input type="number" step="0.1" min="0" max="1" data-path="speech.volume" data-type="float"></label>
+      <label class="f">Tempo (Wörter/min)<input type="number" min="90" max="360" step="10" data-path="speech.rate" data-type="int"></label>
+    </div>
+  </section>
+</main>
+
+<aside>
+  <div class="sum">
+    <h2>Vorschau</h2>
+    <div class="big3">
+      <div><b id="sTakes">–</b><span>Takes</span></div>
+      <div><b id="sTime">–</b><span>Dauer (ca.)</span></div>
+      <div><b id="sGB">–</b><span>GB</span></div>
+    </div>
+    <dl id="sDl"></dl>
+    <div class="notes" id="sNotes"></div>
+    <div id="sMsgs"></div>
+    <div class="actions">
+      <button class="primary" id="saveBtn">Speichern</button>
+      <button class="go" id="dryBtn">Speichern &amp; Dry-Run starten</button>
+      <button id="recBtn">Speichern &amp; Aufnahme starten</button>
+    </div>
+  </div>
+</aside>
+</div>
+<div id="overlay"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let cfg = null, meta = null, lastPreview = null, timer = null;
+
+try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+$("themeBtn").onclick = () => {
+  const r = document.documentElement; r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light";
+  try { localStorage.setItem("theme", r.dataset.theme); } catch (e) {}
+};
+
+const get = (path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), cfg);
+function set(path, value) {
+  const keys = path.split("."); let o = cfg;
+  keys.slice(0, -1).forEach((k) => { if (o[k] == null) o[k] = {}; o = o[k]; });
+  o[keys[keys.length - 1]] = value;
+}
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const STEPS = { 1: "every_key", 2: "whole_tone", 3: "minor_third", 4: "major_third", 5: "fourth", 7: "fifth", 12: "octave" };
+
+function velRanges(n) {
+  const out = [];
+  for (let i = 0; i < n; i++) out.push([Math.floor(i * 127 / n) + 1, Math.floor((i + 1) * 127 / n)]);
+  return out;
+}
+
+function bindSimple() {
+  document.querySelectorAll("[data-keys]").forEach((sel) => {
+    sel.innerHTML = meta.keys.map((k) => `<option value="${k}">${k.replace("#", "♯")}</option>`).join("");
+  });
+  document.querySelectorAll("[data-path]").forEach((el) => {
+    const path = el.dataset.path, type = el.dataset.type;
+    const v = get(path);
+    if (el.type === "checkbox") el.checked = !!v; else el.value = v == null ? "" : String(v);
+    el.addEventListener(el.type === "checkbox" || el.tagName === "SELECT" ? "change" : "input", () => {
+      let val = el.type === "checkbox" ? el.checked : el.value;
+      if (type === "int") val = val === "" ? null : parseInt(val, 10);
+      if (type === "float") val = val === "" ? null : parseFloat(String(val).replace(",", "."));
+      set(path, val);
+      renderArts();
+      schedule();
+    });
+  });
+}
+
+function bindSpecial() {
+  // Abstand
+  const st = cfg.notes.step;
+  $("step").value = typeof st === "number" ? (STEPS[st] || "minor_third") : st;
+  $("step").onchange = () => { cfg.notes.step = $("step").value; schedule(); };
+  // explizite Liste
+  $("explicit").value = cfg.notes.explicit ? cfg.notes.explicit.join(" ") : "";
+  $("explicit").oninput = () => {
+    const parts = $("explicit").value.split(/[\s,;]+/).filter(Boolean);
+    cfg.notes.explicit = parts.length ? parts : null; schedule();
+  };
+  // Layer
+  $("layers").value = cfg.dynamics.layers;
+  const setLayers = (n) => {
+    n = Math.max(1, Math.min(16, n || 1));
+    const old = cfg.dynamics.layers;
+    cfg.dynamics.layers = n;
+    const def = meta.dynamics_defaults[String(n)];
+    cfg.dynamics.names = def ? def.slice() : Array.from({ length: n }, (_, i) => `L${i + 1}`);
+    // Layer-Auswahlen auf gültige Werte begrenzen
+    for (const a of ["pedOff", "pedOn"]) {
+      const L = cfg.articulations[a].layers; if (L) cfg.articulations[a].layers = L.filter((x) => x <= n).length ? L.filter((x) => x <= n) : null;
+    }
+    const pl = cfg.articulations.release.play_layers.map((x) => Math.max(1, Math.round(x * n / old)));
+    cfg.articulations.release.play_layers = [...new Set(pl.filter((x) => x <= n))].sort((a, b) => a - b);
+    if (!cfg.articulations.release.play_layers.length) cfg.articulations.release.play_layers = [Math.ceil(n / 2)];
+    if (cfg.durations.layer_length_factor && cfg.durations.layer_length_factor.length !== n) cfg.durations.layer_length_factor = null;
+    $("layers").value = n; $("dynNames").value = cfg.dynamics.names.join(" ");
+    renderVels(); renderArts(); schedule();
+  };
+  $("layers").oninput = () => setLayers(parseInt($("layers").value, 10));
+  $("layMinus").onclick = () => setLayers(cfg.dynamics.layers - 1);
+  $("layPlus").onclick = () => setLayers(cfg.dynamics.layers + 1);
+  $("dynNames").value = cfg.dynamics.names.join(" ");
+  $("dynNames").oninput = () => {
+    cfg.dynamics.names = $("dynNames").value.split(/\s+/).filter(Boolean);
+    $("dynNames").classList.toggle("bad", cfg.dynamics.names.length !== cfg.dynamics.layers);
+    renderVels(); renderArts(); schedule();
+  };
+  // Reihenfolge
+  const nest = cfg.order.nesting.join(",");
+  if (![...$("nesting").options].some((o) => o.value === nest)) {
+    $("nesting").insertAdjacentHTML("beforeend", `<option value="${nest}">Eigene (aus Datei): ${esc(nest)}</option>`);
+  }
+  $("nesting").value = nest;
+  $("nesting").onchange = () => { cfg.order.nesting = $("nesting").value.split(","); schedule(); };
+  // Kalibrier-Stütznoten
+  $("anchorsCal").value = cfg.calibration.anchor_notes.join(" ");
+  $("anchorsCal").oninput = () => { cfg.calibration.anchor_notes = $("anchorsCal").value.split(/[\s,;]+/).filter(Boolean); schedule(); };
+  // Stimme
+  const voices = meta.voices.length ? meta.voices.slice() : [];
+  const cur = cfg.speech.voice || "";
+  const base = (v) => v.replace(/\s*\((Premium|Enhanced|Erweitert)\)/, "");
+  const names = [...new Set(voices.map(base))];
+  if (cur && !names.includes(cur)) names.unshift(cur);
+  $("voice").innerHTML = `<option value="">Systemstimme</option>` + names.map((n) => {
+    const prem = voices.some((v) => base(v) === n && v !== n) ? " (Premium installiert)" : "";
+    return `<option value="${esc(n)}">${esc(n)}${prem}</option>`;
+  }).join("");
+  $("voice").value = cur;
+  $("voice").onchange = () => { cfg.speech.voice = $("voice").value || null; schedule(); };
+  // Mics, Längen
+  $("addMic").onclick = () => {
+    const used = cfg.audio.channels.map((c) => c.input);
+    let n = 1; while (used.includes(n)) n++;
+    cfg.audio.channels.push({ input: n, mic: `mic${n}` }); renderMics(); schedule();
+  };
+  $("addAnchor").onclick = () => { cfg.durations.max_length_s["C5"] = cfg.durations.max_length_s["C5"] || 15; renderAnchors(); schedule(); };
+}
+
+function renderVels() {
+  const r = velRanges(cfg.dynamics.layers);
+  $("vels").innerHTML = r.map(([lo, hi], i) => `<div class="vel"><b>${esc(cfg.dynamics.names[i] || "?")}</b>${lo}–${hi}</div>`).join("");
+}
+
+function renderArts() {
+  const n = cfg.dynamics.layers, names = cfg.dynamics.names;
+  for (const a of ["pedOff", "pedOn", "release"]) $("art-" + a).classList.toggle("off", !cfg.articulations[a].enabled);
+  document.querySelectorAll("[data-layers]").forEach((box) => {
+    const path = box.dataset.layers; const sel = get(path);
+    const all = !sel;
+    box.innerHTML = `<label><input type="checkbox" data-all ${all ? "checked" : ""}> alle Stufen</label>` +
+      (all ? "" : Array.from({ length: n }, (_, i) => `<label><input type="checkbox" value="${i + 1}" ${sel.includes(i + 1) ? "checked" : ""}> ${esc(names[i] || i + 1)}</label>`).join(""));
+    box.querySelector("[data-all]").onchange = (e) => {
+      set(path, e.target.checked ? null : Array.from({ length: n }, (_, i) => i + 1)); renderArts(); schedule();
+    };
+    box.querySelectorAll("input[value]").forEach((cb) => cb.onchange = () => {
+      const v = [...box.querySelectorAll("input[value]:checked")].map((x) => parseInt(x.value, 10));
+      set(path, v.length ? v : null); renderArts(); schedule();
+    });
+  });
+  document.querySelectorAll("[data-playlayers]").forEach((box) => {
+    const path = box.dataset.playlayers; const sel = get(path) || [];
+    box.innerHTML = Array.from({ length: n }, (_, i) => `<label><input type="checkbox" value="${i + 1}" ${sel.includes(i + 1) ? "checked" : ""}> ${esc(names[i] || i + 1)}</label>`).join("");
+    box.querySelectorAll("input").forEach((cb) => cb.onchange = () => {
+      const v = [...box.querySelectorAll("input:checked")].map((x) => parseInt(x.value, 10));
+      set(path, v); schedule();
+    });
+  });
+}
+
+function renderMics() {
+  const refs = cfg.audio.reference_mics || [];
+  const rows = cfg.audio.channels.map((c, i) => `<tr>
+      <td><input type="number" min="1" max="32" value="${c.input}" data-i="${i}" data-k="input"></td>
+      <td><input type="text" value="${esc(c.mic)}" data-i="${i}" data-k="mic"></td>
+      <td class="c"><input type="checkbox" data-i="${i}" data-k="ref" ${refs.includes(c.mic) ? "checked" : ""}></td>
+      <td><button type="button" data-del="${i}" title="Kanal entfernen">✕</button></td></tr>`).join("");
+  $("mics").innerHTML = `<tr><th>Eingang</th><th>Name (Position)</th><th style="text-align:center">Referenz</th><th></th></tr>` + rows;
+  $("mics").querySelectorAll("input").forEach((el) => el.addEventListener(el.type === "checkbox" ? "change" : "input", () => {
+    const i = +el.dataset.i, k = el.dataset.k, ch = cfg.audio.channels[i];
+    if (k === "input") ch.input = parseInt(el.value, 10) || 1;
+    if (k === "mic") {
+      const old = ch.mic; ch.mic = el.value;
+      cfg.audio.reference_mics = (cfg.audio.reference_mics || []).map((m) => (m === old ? el.value : m));
+    }
+    if (k === "ref") {
+      const set_ = new Set(cfg.audio.reference_mics || []);
+      el.checked ? set_.add(ch.mic) : set_.delete(ch.mic);
+      cfg.audio.reference_mics = cfg.audio.channels.map((c) => c.mic).filter((m) => set_.has(m));
+    }
+    schedule();
+  }));
+  $("mics").querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
+    const ch = cfg.audio.channels.splice(+b.dataset.del, 1)[0];
+    cfg.audio.reference_mics = (cfg.audio.reference_mics || []).filter((m) => m !== ch.mic);
+    renderMics(); schedule();
+  });
+}
+
+function renderAnchors() {
+  const entries = Object.entries(cfg.durations.max_length_s);
+  $("anchors").innerHTML = `<tr><th style="text-align:left;font-size:13px;color:var(--muted)">Note</th><th style="text-align:left;font-size:13px;color:var(--muted)">max. Sekunden</th><th></th></tr>` +
+    entries.map(([k, v], i) => `<tr><td><select data-ai="${i}" data-k="note">${meta.keys.map((n) => `<option ${n === k ? "selected" : ""}>${n}</option>`).join("")}</select></td>
+      <td><input type="number" min="1" max="120" step="1" value="${v}" data-ai="${i}" data-k="sec"></td>
+      <td><button type="button" data-adel="${i}" ${entries.length < 2 ? "disabled" : ""}>✕</button></td></tr>`).join("");
+  const rebuild = () => {
+    const out = {};
+    $("anchors").querySelectorAll("tr").forEach((tr) => {
+      const n = tr.querySelector("[data-k=note]"), s = tr.querySelector("[data-k=sec]");
+      if (n && s) out[n.value] = parseFloat(s.value) || 1;
+    });
+    cfg.durations.max_length_s = out; schedule();
+  };
+  $("anchors").querySelectorAll("select, input").forEach((el) => el.addEventListener(el.tagName === "SELECT" ? "change" : "input", rebuild));
+  $("anchors").querySelectorAll("[data-adel]").forEach((b) => b.onclick = () => {
+    const k = entries[+b.dataset.adel][0]; delete cfg.durations.max_length_s[k]; renderAnchors(); schedule();
+  });
+}
+
+function schedule() { clearTimeout(timer); timer = setTimeout(runPreview, 250); }
+
+async function post(url, body) {
+  const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return r.json();
+}
+
+async function runPreview() {
+  let res;
+  try { res = await post("/api/preview", { config: cfg }); } catch (e) { return; }
+  lastPreview = res;
+  const msgs = $("sMsgs");
+  if (!res.ok) {
+    ["sTakes", "sTime", "sGB"].forEach((id) => $(id).textContent = "–");
+    $("sDl").innerHTML = ""; $("sNotes").innerHTML = "";
+    msgs.innerHTML = `<div class="msg err"><b>Bitte korrigieren:</b><ul>${res.errors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`;
+    setButtons(false); return;
+  }
+  const s = res.stats;
+  $("sTakes").textContent = s.takes.toLocaleString("de-DE");
+  $("sTime").textContent = s.duration.replace(/ \d+ s$/, "");
+  $("sGB").textContent = s.gigabytes.toLocaleString("de-DE");
+  $("sDl").innerHTML = `<dt>Noten</dt><dd>${s.n_notes} (${esc(s.notes[0])} – ${esc(s.notes[s.notes.length - 1])})</dd>` +
+    `<dt>Stufen</dt><dd>${s.layers}: ${s.dynamics.map(esc).join(" ")}</dd>` +
+    Object.entries(s.takes_by_articulation).map(([a, c]) => `<dt>${esc(a)}</dt><dd>${c} Takes</dd>`).join("") +
+    `<dt>Dateien</dt><dd>${s.files.toLocaleString("de-DE")} WAV (${s.mics.length} Mics)</dd>` +
+    `<dt>Ordner</dt><dd style="word-break:break-all;font-weight:400">${esc(s.session_dir)}</dd>`;
+  $("sNotes").innerHTML = s.notes.map((n) => `<span>${esc(n.replace("#", "♯"))}</span>`).join("");
+  msgs.innerHTML = res.warnings.map((w) => `<div class="msg warn">${esc(w)}</div>`).join("");
+  const blocked = res.session && res.session.exists && res.session.compatible === false;
+  setButtons(!blocked && s.takes > 0);
+  $("recBtn").disabled = $("recBtn").disabled || cfg.audio.mode !== "dry_run";
+  $("recBtn").title = cfg.audio.mode !== "dry_run" ? "Echte Aufnahme über den F8n kommt mit Schritt 3" : "";
+}
+
+function setButtons(on) { ["saveBtn", "dryBtn", "recBtn"].forEach((id) => $(id).disabled = !on); }
+
+async function doSave(action) {
+  let res;
+  try { res = await post("/api/save", { config: cfg, action }); } catch (e) { return; }
+  const msgs = $("sMsgs");
+  if (!res.ok) {
+    msgs.innerHTML = `<div class="msg err"><ul>${res.errors.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>`; return;
+  }
+  if (res.starting) {
+    const o = $("overlay"); o.textContent = "Gespeichert – der Dirigent startet …"; o.classList.add("on");
+    const wait = async () => {
+      try {
+        const s = await (await fetch("/api/state", { cache: "no-store" })).json();
+        if (s.alive) { location.reload(); return; }
+      } catch (e) {}
+      setTimeout(wait, 300);
+    };
+    setTimeout(wait, 600);
+  } else {
+    msgs.innerHTML = `<div class="msg ok">Gespeichert: ${esc(res.path)}</div>` + msgs.innerHTML;
+  }
+}
+$("saveBtn").onclick = () => doSave("save");
+$("dryBtn").onclick = () => doSave("dry_run");
+$("recBtn").onclick = () => doSave("record");
+
+(async () => {
+  const d = await (await fetch("/api/config", { cache: "no-store" })).json();
+  if (d.error) { $("sMsgs").innerHTML = `<div class="msg err">${esc(d.error)}</div>`; return; }
+  cfg = d.config; meta = d;
+  $("path").textContent = (d.exists ? "Bearbeite: " : "Neu: ") + d.path;
+  bindSimple(); bindSpecial(); renderVels(); renderArts(); renderMics(); renderAnchors();
+  runPreview();
+})();
+</script>
+</body>
+</html>

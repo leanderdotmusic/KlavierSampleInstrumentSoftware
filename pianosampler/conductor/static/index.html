@@ -278,7 +278,9 @@ document.querySelectorAll("#keys button").forEach((b) => {
   });
 });
 
-const KEYMAP = { " ": "primary", "Enter": "primary", "r": "repeat", "x": "bad", "ArrowLeft": "back", "b": "back",
+// PageDown/PageUp bzw. Pfeil runter/hoch: Bluetooth-Blätterpedale (Page-Turner) als Fußschalter
+const KEYMAP = { " ": "primary", "Enter": "primary", "PageDown": "primary", "ArrowDown": "primary",
+                 "PageUp": "repeat", "ArrowUp": "repeat", "r": "repeat", "x": "bad", "ArrowLeft": "back", "b": "back",
                  "ArrowRight": "skip", "s": "skip", "p": "pause", "Escape": "abort", "n": "noise",
                  "k": "calibrate", "v": "voice" };
 document.addEventListener("keydown", (e) => {

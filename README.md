@@ -60,16 +60,39 @@ python -m pianosampler record config/dryrun_small.yaml --dry-run --auto
 
 Die Session landet in `./sessions/DryRunDemo/`.
 
-## Eigene Konfiguration
+## Projekt einrichten (Assistent)
 
 ```bash
-python -m pianosampler init-config meinflügel.yaml
-python -m pianosampler plan meinflügel.yaml --list
+python -m pianosampler setup meinfluegel.yaml
 ```
 
-`plan` zeigt Anzahl der Takes, Dateien, Speicherbedarf und geschätzte Dauer. Mit `--list` erscheint jeder
-einzelne Take mit kumulierter Zeit. Alle Optionen sind in [`config/example.yaml`](config/example.yaml)
-kommentiert.
+Im Browser öffnet sich ein Formular mit allen wichtigen Einstellungen:
+- **Projekt:** Name, Ausgabeordner
+- **Tonumfang:** tiefste und höchste Note, Abstand (jede Taste, Ganzton, kleine Terz, große Terz, Quarte,
+  Quinte, Oktave) oder eine eigene Notenliste
+- **Dynamik:** Anzahl Velocity-Stufen (1–16) mit Bezeichnungen. Die Velocity-Aufteilung wird direkt angezeigt
+- **Artikulationen:** ohne Pedal / mit Pedal / Release, jeweils an/aus, Anzahl Runden, optional nur
+  bestimmte Stufen
+- **Notenlänge:** pro Tonlage
+- **Audio:** Aufnahmeweg, Samplerate, Kanäle → Mikrofonnamen, Referenz-Mikros
+- **Reihenfolge, Kalibrierung, Ansage:** Stimme, Lautstärke, Tempo
+
+Rechts zeigt eine **Live-Vorschau** Takes, geschätzte Dauer, Speicherbedarf und die gesampelten Noten. Ungültige
+Eingaben (z. B. höchste Note unter der tiefsten) werden sofort gemeldet.
+
+Mit **Speichern** landet alles in der YAML-Datei. **Speichern & Dry-Run starten** öffnet direkt den Dirigenten.
+Ist die Datei schon vorhanden, wird sie zum Bearbeiten geladen. Gibt es zu dem Projekt schon Aufnahmen, lassen
+sich nur noch Dinge ändern, die die vorhandenen Dateien nicht ungültig machen (z. B. Runden, Tonumfang,
+Reihenfolge). Projektname, Samplerate, Mikrofone und Stufenanzahl sind dann gesperrt.
+
+Die YAML-Datei kann weiterhin auch von Hand bearbeitet werden. Alle Optionen, auch die fortgeschrittenen wie die
+Stille-Erkennung, sind in [`config/example.yaml`](config/example.yaml) kommentiert.
+
+Plan auf der Kommandozeile ansehen:
+
+```bash
+python -m pianosampler plan meinfluegel.yaml --list
+```
 
 ### Vorschlag für Pedal- und Release-Takes (Default)
 
@@ -89,8 +112,8 @@ Take). Wenn das zu viel ist, gibt es drei Stellschrauben:
 
 | Taste | Funktion |
 |---|---|
-| **Leertaste** | Start → (läuft) Stopp → (Ergebnis) Weiter. Je nach Zustand |
-| **R** | Letzten Take verwerfen (→ `rejected/`) und denselben Slot neu aufnehmen |
+| **Leertaste** / **Bild↓** / **↓** | Start → (läuft) Stopp → (Ergebnis) Weiter. Je nach Zustand |
+| **R** / **Bild↑** / **↑** | Letzten Take verwerfen (→ `rejected/`) und denselben Slot neu aufnehmen |
 | **X** | Letzten Take als *schlecht* markieren (→ `rejected/`). Der Slot bleibt offen und kommt am Planende wieder |
 | **← / B** | Zurück |
 | **→ / S** | Überspringen |
@@ -108,6 +131,10 @@ Take). Wenn das zu viel ist, gibt es drei Stellschrauben:
 Round Robin, Zielbereich und gemessener Pegel (✓ / zu leise / zu laut), Pegelanzeige pro Kanal mit
 Clip-Warnung, Fortschritt und Restzeit. Die Restzeit passt sich nach den ersten Takes an dein tatsächliches
 Tempo an. Alle Befehle gibt es auch als Buttons, praktisch auf einem Touchscreen.
+
+**Fußschalter:** Ein Bluetooth-Blätterpedal für Noten-Apps (Page-Turner) funktioniert ohne Zusatzsoftware.
+Es sendet Bild↓/Bild↑ bzw. ↓/↑, also rechts = Start/Weiter und links = Wiederholen. Das Pedal muss mit dem
+Mac gekoppelt sein, und das Browserfenster muss im Vordergrund sein.
 
 ### Oberfläche: Browser (Standard) oder Terminal
 

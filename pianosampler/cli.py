@@ -5,6 +5,7 @@ import argparse
 import shutil
 import sys
 from pathlib import Path
+from typing import Optional
 
 from .config import load_config
 from .plan import ART_LABEL, build_plan, estimate_slot_seconds, format_duration, plan_summary
@@ -66,23 +67,53 @@ def cmd_record(args) -> int:
         print("SD-Modus folgt in Schritt 3.", file=sys.stderr)
         return 2
 
+    return run_conductor(cfg, backend, args)
+
+
+def run_conductor(cfg, backend, args, open_browser: Optional[bool] = None) -> int:
+    from .conductor.session import Conductor, SessionError
+
     try:
-        c = Conductor(cfg, backend, threaded=True, force=args.force)
+        c = Conductor(cfg, backend, threaded=True, force=getattr(args, "force", False))
     except SessionError as e:
         print(f"Fehler: {e}", file=sys.stderr)
         return 2
-    if args.ui == "terminal":
+    if getattr(args, "ui", "web") == "terminal":
         from .conductor.tui import ConductorApp
 
         ConductorApp(c).run()
     else:
         from .conductor.web import run_web
 
-        run_web(c, host=args.host, port=args.port, open_browser=not args.no_browser)
+        if open_browser is None:
+            open_browser = not args.no_browser
+        run_web(c, host=args.host, port=args.port, open_browser=open_browser)
     print(f"Session gespeichert: {c.paths.root}")
     for line in c.log[-10:]:
         print("  " + line)
     return 0
+
+
+def cmd_setup(args) -> int:
+    from .setup_wizard import run_setup
+
+    result = run_setup(Path(args.path), host=args.host, port=args.port, open_browser=not args.no_browser)
+    if result is None:
+        print("Assistent beendet.")
+        return 0
+    action, cfg, port = result
+    print(f"Konfiguration gespeichert: {Path(args.path).resolve()}")
+    if action == "dry_run":
+        cfg.audio.mode = "dry_run"
+    if cfg.audio.mode != "dry_run":
+        print("Echte Aufnahme folgt in Schritt 3.", file=sys.stderr)
+        return 2
+    from .conductor.headless import make_dry_backend
+
+    backend = make_dry_backend(cfg, seed=None, realtime=True, speed=args.speed)
+    args.port = port  # gleicher Port -> die Seite im Browser lädt einfach neu
+    args.ui = "web"
+    return run_conductor(cfg, backend, args, open_browser=False)
 
 
 def cmd_voices(args) -> int:
@@ -148,6 +179,14 @@ def main(argv=None) -> int:
     sv.add_argument("--all", action="store_true", help="alle Sprachen")
     sv.add_argument("--try", dest="try_voice", metavar="STIMME", help="Probe-Ansage mit dieser Stimme abspielen")
     sv.set_defaults(func=cmd_voices)
+
+    su = sub.add_parser("setup", help="Projekt im Browser einrichten (Formular mit Live-Vorschau)")
+    su.add_argument("path", nargs="?", default="projekt.yaml", help="Konfigurationsdatei (neu oder bestehend)")
+    su.add_argument("--host", default="127.0.0.1")
+    su.add_argument("--port", type=int, default=8765)
+    su.add_argument("--no-browser", action="store_true")
+    su.add_argument("--speed", type=float, default=3.0, help="Dry-Run: Zeitraffer-Faktor")
+    su.set_defaults(func=cmd_setup)
 
     si = sub.add_parser("init-config", help="kommentierte Beispielkonfiguration anlegen")
     si.add_argument("path", nargs="?", default="session.yaml")

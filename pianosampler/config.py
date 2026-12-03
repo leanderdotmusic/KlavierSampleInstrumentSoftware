@@ -23,6 +23,8 @@ _SAFE = re.compile(r"[^A-Za-z0-9_\-]")
 
 def safe_name(s: str) -> str:
     """Nur Buchstaben, Ziffern, '-' und '_' – für Dateinamen."""
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("Ä", "Ae"), ("Ö", "Oe"), ("Ü", "Ue"), ("ß", "ss")):
+        s = s.replace(a, b)
     out = _SAFE.sub("-", s.strip())
     if not out:
         raise ValueError(f"Name {s!r} ergibt einen leeren Dateinamen")
