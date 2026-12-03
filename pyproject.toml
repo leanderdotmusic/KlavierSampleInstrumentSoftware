@@ -21,5 +21,8 @@ pianosampler = "pianosampler.cli:main"
 [tool.setuptools.packages.find]
 include = ["pianosampler*"]
 
+[tool.setuptools.package-data]
+"pianosampler.conductor" = ["static/*.html"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

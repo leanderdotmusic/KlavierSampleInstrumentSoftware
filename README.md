@@ -10,7 +10,7 @@ Werkzeuge, um ein akustisches Klavier / einen Flügel als Sampleinstrument aufzu
 | Schritt | Inhalt | Stand |
 |---|---|---|
 | 1 | Plan & Rückfragen | ✅ |
-| 2 | Konfiguration, Planerzeugung, Manifest, Dry-Run, Terminal-UI, Kalibrierung | ✅ |
+| 2 | Konfiguration, Planerzeugung, Manifest, Dry-Run, Oberfläche (Browser), Kalibrierung | ✅ |
 | 3 | Echte Aufnahme über den Zoom F8n (USB), SD-Modus, MIDI-Fußschalter, Geräteausfall | ⏳ |
 | 4 | Processor + SFZ-Export, Test mit sfizz | ⏳ |
 
@@ -40,6 +40,9 @@ python -m pytest -q
 python -m pianosampler plan config/dryrun_small.yaml
 python -m pianosampler record config/dryrun_small.yaml --dry-run
 ```
+
+Die Oberfläche öffnet sich automatisch im Browser (Safari/Chrome). Mit **F** wird sie zum Vollbild.
+Das Terminalfenster muss offen bleiben, dort läuft das eigentliche Programm.
 
 Der Dry-Run simuliert ein Klavier mit 4 Mikrofonen und einen Spieler, der die gewünschte Dynamik nicht immer
 trifft. Standardmäßig läuft er in 3-facher Geschwindigkeit (`--speed 1` = Echtzeit).
@@ -96,14 +99,39 @@ Take). Wenn das zu viel ist, gibt es drei Stellschrauben:
 | **Esc** | Laufenden Take abbrechen (Teil-Dateien → `rejected/incomplete/`). In der Kalibrierung: Kalibrierung verlassen |
 | **N** | Raumton messen |
 | **K** | Kalibrierung starten |
-| **V** | Sprachausgabe an/aus |
+| **V** | Sprachmodus wechseln: aus → nur Ton → minimal → normal → voll |
+| **H** | Hell/Dunkel umschalten (hell ist bei Tageslicht besser lesbar) |
+| **F** | Vollbild |
 | **Q** | Beenden. Position wird gespeichert |
 
 **Anzeige:** Notenname + MIDI-Nummer, Dynamik + Layer (z. B. `mp 4/8`), Velocity-Bereich, Pedal ja/nein,
 Round Robin, Zielbereich und gemessener Pegel (✓ / zu leise / zu laut), Pegelanzeige pro Kanal mit
 Clip-Warnung, Fortschritt und Restzeit. Die Restzeit passt sich nach den ersten Takes an dein tatsächliches
-Tempo an. Bei 1–2 m Abstand: Terminal im Vollbild, Schriftgröße ~18–24 pt. Das Fenster sollte mindestens
-~140 Spalten breit sein.
+Tempo an. Alle Befehle gibt es auch als Buttons, praktisch auf einem Touchscreen.
+
+### Oberfläche: Browser (Standard) oder Terminal
+
+Standard ist eine lokale Web-Oberfläche. Sie hat große Typografie und skaliert mit der Fenstergröße, und
+das Banner zeigt den Zustand in Farbe:
+
+| Farbe | Bedeutung |
+|---|---|
+| grün | spielen |
+| rot | loslassen |
+| gelb | zu leise / zu laut |
+
+Die Seite ist nur auf diesem Mac erreichbar.
+
+**iPad oder zweiter Bildschirm auf dem Notenpult:**
+
+```bash
+python -m pianosampler record meinflügel.yaml --host 0.0.0.0
+```
+
+Dann auf dem iPad (im selben WLAN) die Adresse öffnen, die im Terminal angezeigt wird. Achtung: Jedes Gerät
+im selben Netz kann die Seite dann öffnen und bedienen. Das also nur im eigenen WLAN machen.
+
+Die alte Terminal-Oberfläche gibt es weiterhin mit `--ui terminal`.
 
 **Ablauf eines Takes:**
 1. Die Ansage läuft (optional per Sprache).
@@ -118,8 +146,36 @@ Tempo an. Bei 1–2 m Abstand: Terminal im Vollbild, Schriftgröße ~18–24 pt.
 **Release-Takes:** Anschlagen, halten, bei **LOSLASSEN** (rotes Banner) die Taste loslassen. Das Signal ist
 bewusst nur optisch, damit keine Ansage im Mikrofon landet.
 
-**Sprachausgabe:** nutzt macOS `say` mit der Stimme „Anna“. Gesprochen wird nur *vor* dem Scharfschalten,
-trotzdem sind Kopfhörer empfehlenswert.
+**Sprachausgabe:** Damit sie über 8 Stunden nicht anstrengt, sagt sie standardmäßig (`speech.mode: minimal`)
+nur, was sich ändert: die neue Note („Cis 3“) und den Pedalwechsel („mit Pedal“). Layer und Runden stehen nur
+auf dem Bildschirm. Gesprochen wird nur *vor* dem Scharfschalten, nie während einer Aufnahme.
+
+| Modus | Was gesagt wird |
+|---|---|
+| `off` | nichts |
+| `chime` | nur ein leiser Ton bei neuer Note |
+| `minimal` | Note + Pedalwechsel (Standard) |
+| `normal` | zusätzlich Dynamik bei Layerwechsel |
+| `full` | alles inkl. Runde |
+
+Lautstärke (`volume`) und Tempo (`rate`) sind einstellbar. Mit **V** wechselst du den Modus während der
+Session. Warnungen wie „zu laut“ werden nur angezeigt, gesprochen nur mit `speak_warnings: true`.
+
+**Bessere Stimme:** Die Standardstimme von macOS klingt recht mechanisch. Viel angenehmer sind die
+kostenlosen „Premium“-Stimmen:
+1. *Systemeinstellungen → Bedienungshilfen → Gesprochene Inhalte → Systemstimme → Stimmen verwalten …*
+2. Unter Deutsch z. B. **Anna (Premium)** oder **Petra (Premium)** laden.
+
+Das Programm nimmt automatisch die Premium-Variante der eingestellten Stimme, wenn sie installiert ist.
+Stimmen auflisten und probehören:
+
+```bash
+python -m pianosampler voices
+```
+
+```bash
+python -m pianosampler voices --try "Petra"
+```
 
 ## Dynamik-Kalibrierung
 

@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sampling-Dirigent</title>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --panel: #151922;
+    --panel-2: #1c2130;
+    --line: #2a3142;
+    --text: #f2f3f5;
+    --muted: #9aa3b5;
+    --faint: #5d6679;
+    --green: #22c55e;
+    --green-deep: #15803d;
+    --yellow: #facc15;
+    --orange: #fb923c;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --purple: #a855f7;
+    --zone: rgba(34, 197, 94, .28);
+  }
+  :root[data-theme="light"] {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --panel-2: #eceef2;
+    --line: #d5d9e1;
+    --text: #0b0d12;
+    --muted: #4b5563;
+    --faint: #9ca3af;
+    --zone: rgba(22, 163, 74, .25);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+    display: grid;
+    grid-template-rows: auto auto 1fr auto auto auto auto;
+    gap: 1.2vh;
+    padding: 1.2vh 1.6vw 1vh;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+
+  /* Kopfzeile */
+  #top { display: flex; gap: 1.2vw; align-items: center; color: var(--muted); font-size: clamp(12px, 1.7vh, 20px); }
+  #top b { color: var(--text); }
+  .chip { padding: .15em .6em; border-radius: 99px; background: var(--panel-2); }
+  .chip.ok { color: var(--green); }
+  .chip.todo { color: var(--yellow); }
+  .chip.cal { background: var(--blue); color: #fff; font-weight: 700; }
+  #top .spacer { flex: 1; }
+
+  /* Status-Banner */
+  #banner {
+    border-radius: 1.6vh; text-align: center; font-weight: 800; letter-spacing: .02em;
+    font-size: clamp(28px, 8.5vh, 120px); line-height: 1; padding: 2vh 1vw;
+    background: var(--panel-2); color: var(--muted);
+  }
+  #banner.play    { background: var(--green); color: #04130a; }
+  #banner.sustain { background: var(--green-deep); color: #eafff1; }
+  #banner.release { background: var(--red); color: #fff; animation: pulse .6s ease-in-out infinite alternate; }
+  #banner.ok      { background: var(--green); color: #04130a; }
+  #banner.warn    { background: var(--yellow); color: #1a1400; }
+  #banner.error   { background: var(--red); color: #fff; }
+  #banner.pause   { background: #a16207; color: #fff; }
+  #banner.noise   { background: var(--blue); color: #fff; }
+  @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.35); } }
+
+  /* Hauptbereich */
+  #main { display: grid; grid-template-columns: 1.05fr 1fr; gap: 1.6vw; min-height: 0; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 2vh; padding: 1.5vh 1.6vw;
+          display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow: hidden; }
+  #noteCard { align-items: center; }
+  #note { font-size: clamp(60px, 30vh, 420px); font-weight: 800; line-height: .95; letter-spacing: -.03em; }
+  #midi { font-size: clamp(14px, 3vh, 36px); color: var(--muted); margin-top: .5vh; }
+  #slotStatus { font-size: clamp(12px, 2.1vh, 26px); color: var(--faint); margin-top: .6vh; }
+
+  #infoCard { gap: 1.6vh; }
+  #dynRow { display: flex; align-items: baseline; gap: 1.4vw; }
+  #dyn { font-family: "Bodoni 72", Didot, Georgia, "Times New Roman", serif; font-style: italic; font-weight: 700;
+         font-size: clamp(48px, 19vh, 260px); line-height: 1.15; padding-right: .12em; }
+  #layer { font-size: clamp(16px, 4.2vh, 56px); font-weight: 700; color: var(--muted); }
+  #layerSub { font-size: clamp(12px, 2.3vh, 28px); color: var(--muted); margin-top: .4vh; }
+  #pedRow { display: flex; align-items: center; gap: 1.4vw; flex-wrap: wrap; }
+  #ped { font-size: clamp(18px, 5vh, 64px); font-weight: 800; padding: .15em .6em; border-radius: .4em;
+         border: .08em solid var(--line); color: var(--muted); }
+  #ped.on { background: var(--yellow); color: #1a1400; border-color: var(--yellow); }
+  #ped.release { background: var(--purple); color: #fff; border-color: var(--purple); }
+  #ped.calib { background: var(--blue); color: #fff; border-color: var(--blue); }
+  #rr { font-size: clamp(16px, 4.2vh, 56px); font-weight: 700; display: flex; align-items: center; gap: .4em; }
+  #rr .dots { letter-spacing: .1em; }
+  #rr .dots i { font-style: normal; color: var(--faint); }
+  #rr .dots i.on { color: var(--text); }
+  .dyn-ppp, .dyn-pp { color: #67e8f9; } .dyn-p { color: #5eead4; } .dyn-mp { color: #86efac; }
+  .dyn-mf { color: #fde047; } .dyn-f { color: #fdba74; } .dyn-ff { color: #fb7185; } .dyn-fff { color: #f43f5e; }
+  :root[data-theme="light"] .dyn-ppp, :root[data-theme="light"] .dyn-pp { color: #0e7490; }
+  :root[data-theme="light"] .dyn-p { color: #0f766e; } :root[data-theme="light"] .dyn-mp { color: #15803d; }
+  :root[data-theme="light"] .dyn-mf { color: #a16207; } :root[data-theme="light"] .dyn-f { color: #c2410c; }
+  :root[data-theme="light"] .dyn-ff { color: #be123c; } :root[data-theme="light"] .dyn-fff { color: #9f1239; }
+
+  /* Zielbereich */
+  #target { display: grid; grid-template-columns: auto 1fr auto; gap: 1.4vw; align-items: center;
+            font-size: clamp(14px, 2.6vh, 32px); }
+  #targetLabel { color: var(--muted); white-space: nowrap; }
+  #scale { position: relative; height: 4.2vh; min-height: 22px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  #zone { position: absolute; top: 0; bottom: 0; background: var(--zone); border-left: 2px solid var(--green);
+          border-right: 2px solid var(--green); }
+  #marker { position: absolute; top: -10%; bottom: -10%; width: .7vh; min-width: 5px; background: var(--text);
+            border-radius: 4px; transform: translateX(-50%); display: none; }
+  #scaleText { position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center;
+               padding: 0 1.2em; font-size: .75em; color: var(--faint); pointer-events: none; }
+  #measured { font-weight: 800; white-space: nowrap; min-width: 9em; text-align: right; }
+  #measured.in { color: var(--green); } #measured.soft { color: var(--yellow); } #measured.loud { color: var(--orange); }
+
+  /* Pegel */
+  #meters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 32vw), 1fr)); gap: .5vh 2vw;
+            font-size: clamp(11px, 1.8vh, 22px); }
+  .meter { display: grid; grid-template-columns: 6.5em 1fr 4.5em 3.2em; gap: .6em; align-items: center; }
+  .meter .name { color: var(--muted); text-align: right; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+  .meter .bar { position: relative; height: 1.4vh; min-height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .meter .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px;
+                 background: linear-gradient(90deg, var(--green) 0 75%, var(--yellow) 75% 93%, var(--red) 93%);
+                 background-size: var(--w) 100%; }
+  .meter .hold { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--text); opacity: .7; }
+  .meter .val { text-align: right; }
+  .meter .clip { color: transparent; font-weight: 800; text-align: center; border-radius: 4px; }
+  .meter .clip.on { color: #fff; background: var(--red); }
+
+  /* Fortschritt */
+  #progress { display: grid; grid-template-columns: 1fr auto; gap: .5vh 1.4vw; align-items: center;
+              font-size: clamp(13px, 2.3vh, 28px); }
+  #pbar { height: 1.2vh; min-height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  #pfill { height: 100%; background: var(--blue); width: 0; transition: width .3s; }
+  #ptext { font-weight: 700; white-space: nowrap; }
+  #next { color: var(--muted); grid-column: 1 / -1; }
+
+  #msg { font-size: clamp(14px, 2.6vh, 32px); font-weight: 600; min-height: 1.3em; }
+  #warn { display: none; background: var(--red); color: #fff; font-weight: 700; border-radius: 1vh;
+          padding: .6vh 1vw; font-size: clamp(14px, 2.4vh, 30px); }
+  #warn.on { display: block; }
+
+  /* Tasten/Buttons */
+  #keys { display: flex; flex-wrap: wrap; gap: .6vh .5vw; font-size: clamp(11px, 1.7vh, 20px); }
+  #keys button { font: inherit; color: var(--text); background: var(--panel-2); border: 1px solid var(--line);
+                 border-radius: .6em; padding: .45em .8em; cursor: pointer; }
+  #keys button:hover { border-color: var(--muted); }
+  #keys button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+  #keys kbd { font: inherit; font-weight: 700; color: var(--muted); margin-left: .4em; }
+  #keys button.primary kbd { color: #dbeafe; }
+
+  #overlay { position: fixed; inset: 0; background: rgba(0,0,0,.85); color: #fff; display: none;
+             align-items: center; justify-content: center; text-align: center; font-size: 4vh; padding: 4vw; }
+  #overlay.on { display: flex; }
+
+  @media (max-aspect-ratio: 4/3) {   /* Hochformat / iPad hochkant */
+    html, body { height: auto; min-height: 100%; }
+    body { overflow-y: auto; grid-template-rows: none; grid-auto-rows: auto; }
+    .card { overflow: visible; }
+    #main { grid-template-columns: 1fr; }
+    #noteCard { padding: 2vh 2vw; }
+    #note { font-size: 16vh; }
+    #dyn { font-size: 11vh; }
+    #layer, #rr { font-size: 3.4vh; }
+    #ped { font-size: 3.8vh; }
+    #banner { font-size: 5.2vh; }
+    #target { grid-template-columns: 1fr auto; }
+    #scale { grid-column: 1 / -1; grid-row: 2; }
+    #meters { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+  <div id="top">
+    <b id="project">–</b><span id="backend" class="chip"></span><span id="modeChip"></span>
+    <span id="calChip" class="chip"></span><span id="noiseChip" class="chip"></span>
+    <span class="spacer"></span><span id="voiceChip" class="chip"></span>
+  </div>
+
+  <div id="banner">Verbinde …</div>
+
+  <div id="main">
+    <div class="card" id="noteCard">
+      <div id="note" class="num">–</div>
+      <div id="midi" class="num"></div>
+      <div id="slotStatus"></div>
+    </div>
+    <div class="card" id="infoCard">
+      <div>
+        <div id="dynRow"><span id="dyn"></span><span id="layer" class="num"></span></div>
+        <div id="layerSub" class="num"></div>
+      </div>
+      <div id="pedRow"><span id="ped"></span><span id="rr" class="num"></span></div>
+    </div>
+  </div>
+
+  <div id="target">
+    <span id="targetLabel" class="num"></span>
+    <div id="scale"><div id="zone"></div><div id="marker"></div>
+      <div id="scaleText"><span>◀ leiser</span><span>lauter ▶</span></div></div>
+    <span id="measured" class="num"></span>
+  </div>
+
+  <div id="meters"></div>
+
+  <div>
+    <div id="progress">
+      <div id="pbar"><div id="pfill"></div></div>
+      <div id="ptext" class="num"></div>
+      <div id="next"></div>
+    </div>
+  </div>
+
+  <div><div id="msg"></div><div id="warn"></div></div>
+
+  <div id="keys">
+    <button class="primary" data-cmd="primary">Start / Stopp / Weiter<kbd>Leertaste</kbd></button>
+    <button data-cmd="repeat">Wiederholen<kbd>R</kbd></button>
+    <button data-cmd="bad">Schlecht<kbd>X</kbd></button>
+    <button data-cmd="back">◀ Zurück<kbd>←</kbd></button>
+    <button data-cmd="skip">Überspringen ▶<kbd>→</kbd></button>
+    <button data-cmd="goto">Springen<kbd>G</kbd></button>
+    <button data-cmd="pause">Pause<kbd>P</kbd></button>
+    <button data-cmd="abort">Take abbrechen<kbd>Esc</kbd></button>
+    <button data-cmd="noise">Raumton<kbd>N</kbd></button>
+    <button data-cmd="calibrate">Kalibrieren<kbd>K</kbd></button>
+    <button data-cmd="voice">Stimme<kbd>V</kbd></button>
+    <button data-local="theme">Hell/Dunkel<kbd>H</kbd></button>
+    <button data-local="fullscreen">Vollbild<kbd>F</kbd></button>
+    <button data-cmd="quit">Beenden<kbd>Q</kbd></button>
+  </div>
+
+  <div id="overlay"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const VOICE = { off: "Stimme aus", chime: "Stimme: nur Ton", minimal: "Stimme: minimal", normal: "Stimme: normal", full: "Stimme: voll" };
+let lastOk = Date.now();
+let ended = false;
+
+try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+
+async function send(cmd, arg) {
+  try {
+    await fetch("/api/cmd", { method: "POST", headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({ cmd, arg: arg || "" }) });
+  } catch (e) {}
+  poll();
+}
+
+function local(action) {
+  if (action === "fullscreen") {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+    else document.exitFullscreen?.();
+  } else if (action === "theme") {
+    const root = document.documentElement;
+    root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
+  }
+}
+
+function gotoPrompt() {
+  const v = prompt("Springen zu Note (z. B. C4, F#2, 60) oder Plan-Position (#123):");
+  if (v) send("goto", v.trim());
+}
+
+document.querySelectorAll("#keys button").forEach((b) => {
+  b.addEventListener("click", (ev) => {
+    ev.preventDefault(); b.blur();
+    if (b.dataset.local) return local(b.dataset.local);
+    if (b.dataset.cmd === "goto") return gotoPrompt();
+    if (b.dataset.cmd === "quit" && !confirm("Session beenden? Alles ist gespeichert.")) return;
+    send(b.dataset.cmd);
+  });
+});
+
+const KEYMAP = { " ": "primary", "Enter": "primary", "r": "repeat", "x": "bad", "ArrowLeft": "back", "b": "back",
+                 "ArrowRight": "skip", "s": "skip", "p": "pause", "Escape": "abort", "n": "noise",
+                 "k": "calibrate", "v": "voice" };
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+  if (k === "g") { e.preventDefault(); return gotoPrompt(); }
+  if (k === "f") { e.preventDefault(); return local("fullscreen"); }
+  if (k === "h") { e.preventDefault(); return local("theme"); }
+  if (k === "q") { e.preventDefault(); if (confirm("Session beenden? Alles ist gespeichert.")) send("quit"); return; }
+  const cmd = KEYMAP[k];
+  if (cmd) { e.preventDefault(); send(cmd); }
+});
+
+function fmtDb(v) { return (v <= -100 ? "–∞" : v.toFixed(1)).replace("-", "−"); }
+
+function renderTarget(s) {
+  const t = s.target, ev = s.evaluation;
+  const value = ev && typeof ev.value === "number" ? ev.value : null;
+  const zone = $("zone"), marker = $("marker"), m = $("measured");
+  if (t) {
+    $("targetLabel").textContent = `Ziel ${fmtDb(t[0])} … ${fmtDb(t[1])} dBFS`;
+    const lo = t[0] - 12, hi = Math.min(6, t[1] + 12);
+    const pos = (x) => Math.max(0, Math.min(100, (x - lo) / (hi - lo) * 100));
+    zone.style.display = "block";
+    zone.style.left = pos(t[0]) + "%";
+    zone.style.width = (pos(t[1]) - pos(t[0])) + "%";
+    if (value !== null && s.phase === "review") { marker.style.display = "block"; marker.style.left = pos(value) + "%"; }
+    else marker.style.display = "none";
+  } else {
+    $("targetLabel").textContent = s.mode === "calibration" ? "Kalibrierung läuft" : "Keine Kalibrierung (K)";
+    zone.style.display = "none";
+    marker.style.display = "none";
+  }
+  m.className = "num";
+  if (value !== null && (s.phase === "review")) {
+    const st = ev.status;
+    const d = Math.max(0.1, Math.abs(ev.delta || 0)).toFixed(1);
+    const txt = { in: " ✓", soft: ` ▼ ${d} dB zu leise`, loud: ` ▲ ${d} dB zu laut` }[st] || "";
+    m.textContent = `${fmtDb(value)} dBFS${txt}`;
+    if (st) m.classList.add(st);
+  } else m.textContent = "";
+}
+
+function renderMeters(list) {
+  const box = $("meters");
+  if (box.children.length !== list.length) {
+    box.innerHTML = list.map(() => `<div class="meter"><span class="name"></span><div class="bar"><div class="fill"></div><div class="hold"></div></div><span class="val num"></span><span class="clip">CLIP</span></div>`).join("");
+  }
+  const pct = (db) => Math.max(0, Math.min(100, (db + 60) / 60 * 100));
+  list.forEach((m, i) => {
+    const row = box.children[i];
+    row.querySelector(".name").textContent = m.mic;
+    const p = pct(m.peak);
+    const fill = row.querySelector(".fill");
+    fill.style.width = p + "%";
+    fill.style.setProperty("--w", (p > 0 ? 100 / p * 100 : 100) + "%");
+    row.querySelector(".hold").style.left = pct(m.hold) + "%";
+    row.querySelector(".val").textContent = fmtDb(m.peak);
+    row.querySelector(".clip").classList.toggle("on", m.clip);
+    row.title = m.noise != null ? `Rauschen ${m.noise} dBFS` : "";
+  });
+}
+
+function render(s) {
+  $("overlay").classList.remove("on");
+  $("project").textContent = s.project;
+  $("backend").textContent = s.backend;
+  const mc = $("modeChip");
+  mc.className = s.mode === "calibration" ? "chip cal" : "";
+  mc.textContent = s.mode === "calibration" ? "KALIBRIERUNG" : "";
+  const cal = $("calChip");
+  cal.className = "chip " + (s.has_calibration ? "ok" : "todo");
+  cal.textContent = s.has_calibration ? "Kalibriert ✓" : "Nicht kalibriert";
+  const nz = $("noiseChip");
+  nz.className = "chip " + (s.noise_measured ? "ok" : "todo");
+  nz.textContent = s.noise_measured ? "Raumton ✓" : "Raumton fehlt";
+  $("voiceChip").textContent = VOICE[s.speech_mode] || s.speech_mode;
+
+  const b = $("banner");
+  b.className = s.banner.kind;
+  b.textContent = s.banner.text;
+
+  const sl = s.slot;
+  if (sl) {
+    $("note").textContent = sl.note;
+    $("midi").textContent = `MIDI ${sl.midi}`;
+    $("slotStatus").textContent = s.slot_status || "";
+    const dyn = $("dyn");
+    dyn.textContent = sl.dynamic;
+    dyn.className = "dyn-" + sl.dynamic;
+    $("layer").textContent = `${sl.play_layer} / ${sl.layers}`;
+    if (sl.articulation === "release") {
+      $("layerSub").textContent = `Release ${sl.layer}/${sl.layers_total} · anschlagen, ${sl.hold_s.toFixed(1)} s halten, auf Signal loslassen`;
+    } else if (sl.vel_hi) {
+      $("layerSub").textContent = `Layer ${sl.layer} von ${sl.layers_total} · Velocity ${sl.vel_lo}–${sl.vel_hi}`;
+    } else {
+      $("layerSub").textContent = `Layer ${sl.layer} von ${sl.layers_total}`;
+    }
+    const ped = $("ped");
+    const PED = { pedOn: ["MIT PEDAL", "on"], pedOff: ["ohne Pedal", ""], release: ["RELEASE", "release"], calib: ["KALIBRIERUNG", "calib"] };
+    const [ptxt, pcls] = PED[sl.articulation] || [sl.art_label, ""];
+    ped.textContent = ptxt; ped.className = pcls;
+    const dots = Array.from({ length: sl.rr_total }, (_, i) => `<i class="${i < sl.rr ? "on" : ""}">●</i>`).join("");
+    $("rr").innerHTML = `Runde ${sl.rr}/${sl.rr_total} <span class="dots">${dots}</span>`;
+  }
+
+  renderTarget(s);
+  renderMeters(s.meters);
+
+  const frac = s.total ? s.done / s.total : 0;
+  $("pfill").style.width = (frac * 100).toFixed(1) + "%";
+  $("ptext").textContent = `${s.done} / ${s.total} (${Math.round(frac * 100)} %)` + (s.eta ? ` · noch ca. ${s.eta}` : "") + ` · Position #${s.position}`;
+  $("next").textContent = s.next ? `Als Nächstes: ${s.next}` : "";
+  $("msg").textContent = s.message || "";
+  const w = $("warn");
+  w.textContent = s.warning || "";
+  w.classList.toggle("on", !!s.warning);
+}
+
+async function poll() {
+  if (ended) return;
+  try {
+    const r = await fetch("/api/state", { cache: "no-store" });
+    const s = await r.json();
+    lastOk = Date.now();
+    if (s.ended) {
+      ended = true;
+      const o = $("overlay");
+      o.textContent = "Session beendet und gespeichert. Dieses Fenster kann geschlossen werden.";
+      o.classList.add("on");
+      return;
+    }
+    if (s.alive) render(s);
+  } catch (e) {
+    if (Date.now() - lastOk > 2000) {
+      const o = $("overlay");
+      o.textContent = "Keine Verbindung zum Programm. Läuft es noch im Terminal?";
+      o.classList.add("on");
+    }
+  }
+}
+setInterval(poll, 100);
+poll();
+</script>
+</body>
+</html>

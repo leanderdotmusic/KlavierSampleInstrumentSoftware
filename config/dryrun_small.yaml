@@ -19,4 +19,4 @@ articulations:
 durations:
   max_length_s: {C3: 8, C5: 5}
 calibration: {anchor_notes: [C4], takes_per_layer: 2}
-speech: {enabled: true}
+speech: {mode: minimal}

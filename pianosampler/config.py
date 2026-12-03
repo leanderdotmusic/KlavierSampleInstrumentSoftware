@@ -207,8 +207,12 @@ class CalibrationCfg(_Base):
 
 class SpeechCfg(_Base):
     enabled: bool = True
-    voice: Optional[str] = "Anna"  # macOS-Stimme; None = Systemstandard
-    rate: int = 190
+    # off | chime (nur leiser Ton bei neuer Note) | minimal | normal | full
+    mode: Literal["off", "chime", "minimal", "normal", "full"] = "minimal"
+    voice: Optional[str] = "Anna"  # macOS-Stimme; Premium-Variante wird bevorzugt, falls installiert
+    rate: int = Field(170, ge=90, le=360)  # Wörter pro Minute
+    volume: float = Field(0.6, ge=0.0, le=1.0)
+    speak_warnings: bool = False  # "zu laut" etc. auch sprechen (sonst nur Anzeige)
 
 
 class UICfg(_Base):

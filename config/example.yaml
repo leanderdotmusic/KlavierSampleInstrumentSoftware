@@ -84,9 +84,17 @@ calibration:
   tolerance_db: 0.0            # Zielbereiche zusätzlich aufweiten
 
 speech:
-  enabled: true                # macOS `say`; Kopfhörer empfohlen, damit nichts ins Mikro geht
-  voice: Anna
-  rate: 190
+  enabled: true
+  # off     = keine Ansage
+  # chime   = nur ein leiser Ton, wenn eine neue Note beginnt
+  # minimal = nur Änderungen: neue Note ("Cis 3") bzw. Pedalwechsel ("mit Pedal")   <- Standard
+  # normal  = zusätzlich die Dynamik bei Layerwechsel ("mezzopiano")
+  # full    = alles inkl. Runde ("2 von 3")
+  mode: minimal
+  voice: Anna                  # Premium-/Enhanced-Variante wird automatisch bevorzugt (pianosampler voices)
+  rate: 170                    # Wörter pro Minute (ruhiger als der macOS-Standard)
+  volume: 0.6                  # 0.0 … 1.0
+  speak_warnings: false        # "zu laut"/Fehler nur anzeigen, nicht sprechen
 
 ui:
   auto_advance: true           # nach gutem Take automatisch weiter

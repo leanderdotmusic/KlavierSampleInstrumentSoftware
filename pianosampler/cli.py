@@ -71,12 +71,40 @@ def cmd_record(args) -> int:
     except SessionError as e:
         print(f"Fehler: {e}", file=sys.stderr)
         return 2
-    from .conductor.tui import ConductorApp
+    if args.ui == "terminal":
+        from .conductor.tui import ConductorApp
 
-    ConductorApp(c).run()
+        ConductorApp(c).run()
+    else:
+        from .conductor.web import run_web
+
+        run_web(c, host=args.host, port=args.port, open_browser=not args.no_browser)
     print(f"Session gespeichert: {c.paths.root}")
     for line in c.log[-10:]:
         print("  " + line)
+    return 0
+
+
+def cmd_voices(args) -> int:
+    from .speech import Speaker, list_voices
+
+    voices = list_voices()
+    if not voices:
+        print("Keine Stimmen gefunden (nur unter macOS verfügbar).")
+        return 1
+    shown = [v for v in voices if args.all or v[1].startswith("de_")]
+    for name, lang in shown:
+        tag = "  <- empfohlen" if "Premium" in name or "Enhanced" in name or "Erweitert" in name else ""
+        print(f"  {name:<28} {lang}{tag}")
+    if not any("Premium" in n or "Enhanced" in n for n, _ in shown):
+        print("\nTipp: Natürlicher klingende Stimmen gibt es kostenlos unter Systemeinstellungen > Bedienungshilfen >")
+        print("Gesprochene Inhalte > Systemstimme > Stimmen verwalten > Deutsch (z. B. Anna oder Petra 'Premium').")
+    if args.try_voice:
+        sp = Speaker(True, args.try_voice, 170, "full", 0.6)
+        sp.say("Cis 3, mit Pedal, mezzopiano")
+        while sp.busy:
+            import time
+            time.sleep(0.1)
     return 0
 
 
@@ -108,7 +136,18 @@ def main(argv=None) -> int:
     sr.add_argument("--seed", type=int, default=None)
     sr.add_argument("--output", help="Ausgabeordner überschreiben")
     sr.add_argument("--force", action="store_true", help="Session trotz geänderter Konfiguration fortsetzen")
+    sr.add_argument("--ui", choices=["web", "terminal"], default="web",
+                    help="Oberfläche: web (Browser, Standard) oder terminal")
+    sr.add_argument("--host", default="127.0.0.1",
+                    help="Web-UI: 0.0.0.0 = auch für iPad/andere Geräte im Netz erreichbar")
+    sr.add_argument("--port", type=int, default=8765)
+    sr.add_argument("--no-browser", action="store_true", help="Browser nicht automatisch öffnen")
     sr.set_defaults(func=cmd_record)
+
+    sv = sub.add_parser("voices", help="installierte deutsche Stimmen anzeigen / Probe hören")
+    sv.add_argument("--all", action="store_true", help="alle Sprachen")
+    sv.add_argument("--try", dest="try_voice", metavar="STIMME", help="Probe-Ansage mit dieser Stimme abspielen")
+    sv.set_defaults(func=cmd_voices)
 
     si = sub.add_parser("init-config", help="kommentierte Beispielkonfiguration anlegen")
     si.add_argument("path", nargs="?", default="session.yaml")

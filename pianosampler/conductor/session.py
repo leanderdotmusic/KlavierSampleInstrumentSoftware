@@ -28,7 +28,7 @@ from ..manifest import (
 from ..naming import PARTIAL_SUFFIX, SessionPaths
 from ..notes import note_to_midi
 from ..plan import Slot, build_plan, estimate_slot_seconds
-from ..speech import Speaker, announcement
+from ..speech import Speaker
 
 # Phasen
 SETUP = "setup"  # Sessionstart: Raumton/Kalibrierung anbieten
@@ -84,7 +84,8 @@ class Conductor:
         self.paths = SessionPaths.for_config(cfg)
         self.plan: list[Slot] = build_plan(cfg)
         self.main_plan = self.plan
-        self.speaker = speaker or Speaker(cfg.speech.enabled, cfg.speech.voice, cfg.speech.rate)
+        self.speaker = speaker or Speaker(cfg.speech.enabled, cfg.speech.voice, cfg.speech.rate,
+                                           cfg.speech.mode, cfg.speech.volume, cfg.speech.speak_warnings)
         self.mics = cfg.audio.mics
         ref_idx = [self.mics.index(m) for m in cfg.audio.reference_mics]
         self.recorder = Recorder(cfg.audio.samplerate, len(self.mics), ref_idx, cfg.audio.preroll_s,
@@ -241,7 +242,7 @@ class Conductor:
         s = self.current
         if s is None or self._announced_slot == s.id:
             return
-        self.speaker.say(announcement(s, self._prev_announced))
+        self.speaker.announce(s, self._prev_announced)
         self._prev_announced = s
         self._announced_slot = s.id
 
@@ -588,7 +589,7 @@ class Conductor:
         self.phase = ERROR
         self._pending_arm = False
         self._warn(msg)
-        self.speaker.say("Achtung, Fehler")
+        self.speaker.alert("Achtung, Fehler")
 
     def _on_record_error(self, e: Exception) -> None:
         # Teil-Dateien sichern
@@ -708,7 +709,7 @@ class Conductor:
                 self._review_deadline = now + self.cfg.ui.review_s
         else:
             self._note(f"Bitte prüfen{release_msg}: Leertaste = trotzdem behalten · R = wiederholen")
-            self.speaker.say(evaluation.get("spoken") or "Bitte prüfen")
+            self.speaker.alert(evaluation.get("spoken") or "Bitte prüfen")
 
     def _evaluate(self, slot: Slot, value: float, r: TakeResult) -> dict:
         ev: dict = {"value": round(value, 2)}
@@ -784,7 +785,7 @@ class Conductor:
             n_bad = sum(1 for x in self.manifest.takes_for(slot.id) if x["status"] == STATUS_BAD)
             return "offen" + (f" ({n_bad}× schlecht markiert)" if n_bad else "")
         ev = t.get("target_eval")
-        return "aufgenommen ✓" if ev in (IN, None) else f"aufgenommen ({ev})"
+        return "aufgenommen ✓" if ev in (IN, None) else f"aufgenommen ({'zu leise' if ev == SOFT else 'zu laut'})"
 
     def snapshot(self) -> Snapshot:
         meters = self.recorder.meters()

@@ -40,14 +40,14 @@ DEFAULT_DYNAMICS = {
 
 DYNAMIC_SPOKEN = {
     "pppp": "pianopianissimo",
-    "ppp": "pianissimo piano",
+    "ppp": "pianopianissimo",
     "pp": "pianissimo",
     "p": "piano",
     "mp": "mezzopiano",
     "mf": "mezzoforte",
     "f": "forte",
     "ff": "fortissimo",
-    "fff": "forte fortissimo",
+    "fff": "fortefortissimo",
     "ffff": "fortefortissimo",
 }
 
